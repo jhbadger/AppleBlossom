@@ -1841,6 +1841,8 @@ SPELLS = {   # the wand's spells: what each one does, for the menu
     "horseify": "turns someone into a horse, and back",
     "bunnify": "turns someone into a rabbit, and back",
     "chairify": "turns someone into a piece of furniture, and back",
+    "scarecrowify": "turns someone into a scarecrow, and back",
+    "dollify": "turns someone into a little doll, and back",
 }
 CHOPPABLE = {"tree": 8, "pine": 8}   # trees you can fell, and their wood
 CHOPS = 3                       # swings to fell one
@@ -6819,11 +6821,12 @@ FORM_SPELL = {"statue": "petrify", "chicken": "chickenfy", "tree": "treeify",
               "loo": "looify", "furniture": "chairify", "maid": "maidify",
               "swap": "genderswap", "cow": "cowify", "sheep": "sheepify",
               "cat": "catify", "dog": "dogify", "horse": "horseify",
-              "rabbit": "bunnify"}
+              "rabbit": "bunnify", "scarecrow": "scarecrowify",
+              "doll": "dollify"}
 FLAG_FORM = {"chick": "chicken", "tree": "tree", "chair": "chair",
              "loo": "loo", "maid": "maid", "swap": "swap", "cow": "cow",
              "sheep": "sheep", "cat": "cat", "dog": "dog", "horse": "horse",
-             "rabbit": "rabbit"}
+             "rabbit": "rabbit", "scare": "scarecrow", "doll": "doll"}
 STORY_TALES = {   # form: (glad tellings, cross tellings)
     "statue": (
         ["(laugh)Gather round! I was solid gold. SOLID. Children polished "
@@ -6914,6 +6917,25 @@ STORY_TALES = {   # form: (glad tellings, cross tellings)
          "story, and I'd rather you didn't ask about it.",
          "(sad)Nobody ever comes to an outhouse for a nice chat. Except "
          "the flies."]),
+    "scarecrow": (
+        ["(happy)I was a scarecrow! I stood out in the fields with my arms "
+         "wide, and the crows kept off, and the wind went right through "
+         "me. I've never felt so useful.",
+         "(laugh)A scarecrow! A crow sat on my hat and told me all its "
+         "troubles. I'm the only one in this square who knows them."],
+        ["(cross)I was a scarecrow. Stuffed with straw. Hung on a pole. "
+         "You try sleeping with a pole in you.",
+         "(sad)A scarecrow's job is to be frightening. Nobody comes near. "
+         "Not even the birds. It's a lonely sort of work."]),
+    "doll": (
+        ["(happy)I was a little doll! I sat on a shelf with button eyes and "
+         "watched everything, and somebody hugged me goodnight.",
+         "(laugh)A doll! People tell a doll their secrets, you know. "
+         "Every one. I'm not telling. Well. One."],
+        ["(cross)I was a doll. People picked me up and put me down and "
+         "dressed me and never once asked.",
+         "(sad)When you're a doll you're only ever where somebody left "
+         "you. Sometimes that's under the bed."]),
     "furniture": (
         ["(happy)I was {an}! People rested on me and said 'ah, "
          "that's better'. I've never been so useful.",
@@ -7635,6 +7657,13 @@ CHANGED = {   # spell: what the monster is now, what happens, what you do
                 "Stroke her ears",
                 "You sit a while with {who} in your lap, stroking her long "
                 "soft ears. You feel calmer. (+10 energy)"),
+    "scarecrowify": ("scarecrow", "stiffens, sprouts straw at the cuffs "
+                     "and hangs itself up on a pole: a scarecrow, glaring "
+                     "at the dark. You could pull some straw out of it, or "
+                     "carry it home to mind your crops.", None, None),
+    "dollify": ("doll", "shrinks to a little doll with button eyes and "
+                "sits down with a soft flump. It's whispering something. "
+                "You could listen, or carry it home.", None, None),
 }
 MINE_THEMES = (   # wall, its shadow and glints; floor and its speckles
     ("#523826", "#342216", "#8a6a48", "#957452", ("#856446", "#a68662")),
@@ -8626,8 +8655,30 @@ FURNITURE = {   # what chairify makes: what you do with it once a day, what
     "grandfather clock": ("Wind it", "energy", 10,
                           "You wind {who}, and it chimes the hour, deep and "
                           "warm. It's {time}. (+10 energy)"),
+    "rocking horse": ("Have a ride", "energy", 20,
+                      "You climb on {who} and rock, and rock, higher and "
+                      "higher, whooping like a child. (+20 energy)"),
 }
+CHAIR_PIECES = [f for f in FURNITURE if f != "rocking horse"]  # (that one
+#                                 only horseify, on furniture, makes)
 FURN_HEFT = 8                   # energy it takes to pick furniture up
+FIGURES = {   # what scarecrowify and dollify make (and what they make
+    # with another spell): what it's called, the energy it takes to pick
+    # up, and whether it belongs out in the fields
+    "scarecrow": ("scarecrow", 6, True),
+    "scare-cat": ("scare-cat", 6, True),      # a scarecrow, catified
+    "corn dolly": ("corn dolly", 2, False),   # a scarecrow, dollified
+    "doll": ("doll", 2, False),
+}
+SCARE_RANGE = 7                 # how far a scarecrow keeps the crows off
+SCARECAT_RANGE = 11             # and a scare-cat (crows hate cats)
+CORN_LUCK = 0.1                 # each corn dolly's extra chance of a
+CORN_LUCK_MOST = 3              # double crop (counting up to this many)
+CROW_START = 7                  # the crows find your farm after a week
+CROW_CHANCE = 0.45              # on a dry morning, if there's enough
+CROW_MIN = 4                    # unguarded crop to tempt them
+CROWS_LEAVE = 11 * 60           # and they sit about the beds till then
+GILT_GOLD = (60, 120)           # gold leaf shaken off a golden tree
 STATUE_OF = {}                  # a statue (or piece of furniture) in your
 for _k, _m in MONSTERS.items():  # bag -> ("mon", kind, furniture or None)
     if "boss" not in _m.traits:  # or ("vil", villager, furniture or None)
@@ -8635,14 +8686,19 @@ for _k, _m in MONSTERS.items():  # bag -> ("mon", kind, furniture or None)
         for _f in FURNITURE:
             STATUE_OF["%s %s" % (_m.name, _f)] = ("mon", _k, _f)
         STATUE_OF[_m.name + " tree"] = ("mon", _k, "tree")
+        for _f in ("scarecrow", "doll"):
+            STATUE_OF["%s %s" % (_m.name, _f)] = ("mon", _k, _f)
 for _v, _d in VILLAGERS.items():
     STATUE_OF["statue of " + _d["short"]] = ("vil", _v, None)
     if _d["look"].get("age") != "child":
         for _f in FURNITURE:
             STATUE_OF["%s that is %s" % (_f, _d["short"])] = ("vil", _v, _f)
     STATUE_OF["tree that is " + _d["short"]] = ("vil", _v, "tree")
+    for _f in FIGURES:
+        STATUE_OF["%s that is %s" % (_f, _d["short"])] = ("vil", _v, _f)
 for _n, _w in STATUE_OF.items():    # (a tree dug up to plant elsewhere is
     ITEMS[_n] = (0, 0, "tree" if _w[2] == "tree" else   # one of these too)
+                 "figure" if _w[2] in FIGURES else
                  "furniture" if _w[2] else "statue")
 CRYSTAL = "magic crystal"       # snapped off the mine's walls: +2 magic
 CRYSTAL_MAGIC = 2
@@ -9653,6 +9709,22 @@ class Sound:
             buf[k] += v * env * gain * 0.6
 
     @staticmethod
+    def caw(buf, gain=0.2):
+        """A crow's "caw, caw": a harsh, nasal squawk falling in pitch,
+        twice, rough with breath."""
+        rng = random.Random(9)
+        for t0 in (0.0, 0.3):
+            start, n = int(t0 * RATE), int(0.2 * RATE)
+            buf.extend([0.0] * max(0, start + n - len(buf)))
+            ph = 0.0
+            for k in range(n):
+                u = k / n
+                ph = (ph + (640 - 220 * u) / RATE) % 1.0
+                src = (2 * ph - 1) + rng.uniform(-0.6, 0.6)
+                env = min(1.0, u * 20) * (1 - u) ** 1.5
+                buf[start + k] += src * env * gain
+
+    @staticmethod
     def bark(buf, gain=0.22):
         """A dog's "woof woof": each a short, rough, voiced burst whose
         pitch jumps then falls, through two mouth resonances sweeping from
@@ -9884,6 +9956,9 @@ class Sound:
         self.bark(b)
         self.write("bark", b)
         b = []
+        self.caw(b)
+        self.write("caw", b)
+        b = []
         for i in range(3):
             noise(b, i * 0.11, 0.05, 6000, 0.22)
             tone(b, i * 0.11, 2400, 0.03, "square", 0.04)
@@ -10081,6 +10156,9 @@ or gold, worth more; fertilizer helps.  Ivy builds a
 greenhouse where anything grows, all year; fruit trees
 there bear all year round.  Fertilizer round a tree feeds
 it for a week.  Pick ripe crops by using anything on them.
+After your first week, crows come down on dry mornings and
+eat crops no scarecrow guards (scarecrowify somebody, or a
+monster, and stand the scarecrow on your farm).
 Put things in the shipping bin and you're paid overnight.
 Ivy builds chicken coops and Mabel sells hens; each hen
 lays an egg a night.  Walk into a hen to pet or rename her.
@@ -10129,13 +10207,24 @@ a rabbit; chairify, into
 a chair, armchair, rocking chair, table, lamp, bookcase or
 grandfather clock (not the children either) that you can
 use once a day, pick up, and set down on your farm or in
-your cabin to furnish it.  Cast the same
-spell again to undo it.  Each spell costs a point of magic
+your cabin to furnish it; scarecrowify, into a scarecrow
+to stand on your farm and keep the crows off the crops
+round it (pull out a little straw once a day for hay);
+dollify, into a little doll that whispers who loves what.
+Cast the same spell again to undo it.  Some spells, cast
+on somebody already changed, make something new:
+petrify a tree for a golden tree (shake down gold leaf);
+horseify furniture for a rocking horse; catify a scarecrow
+for a scare-cat (crows hate cats: it guards much further);
+dollify a scarecrow for a corn dolly (no use against crows,
+but it brings a lucky harvest).  The same spell again undoes
+just that.  Each spell costs a point of magic
 (5 a day, back when you sleep); magic crystals from the
 mine give 2 more.  In the mine, spells change monsters for
 good: walk into one once a day for gold, eggs, milk, wood,
 wool, magic or energy, and a looified one is an outhouse;
-a chairified one is furniture you can carry home.
+a chairified one is furniture, a scarecrowified one a
+scarecrow and a dollified one a doll, all to carry home.
 Invite a maidified monster to your cabin to do a chore;
 chat, kiss and give her gifts and she can become your
 sweetheart and wife, like any maid.  Ask her to come with you and
@@ -12925,6 +13014,7 @@ class Game:
         self.render()
 
     def step_on(self, x, y):
+        self.scare_crows(x, y)
         k = "%d,%d" % (x, y)
         if k in self.st.get("droppings", ()):
             self.walking = None
@@ -13490,7 +13580,7 @@ class Game:
             self.end_turn(TOOL_COST)
             return
         if spell == "chairify":
-            furn = random.choice(list(FURNITURE))
+            furn = random.choice(CHAIR_PIECES)
             self.floor_state(self.mine["floor"])["changed"][
                 "%d,%d" % (mob.x, mob.y)] = {
                     "spell": spell, "kind": mob.kind, "day": -1, "pit": 0,
@@ -13499,6 +13589,17 @@ class Game:
             self.sound.play("door")
             self.say("%s %s" % (cap(the), CHANGED[spell][1].replace(
                 "{a}", an(furn))), "gold")
+            self.end_turn(TOOL_COST)
+            return
+        if spell in ("scarecrowify", "dollify"):
+            fig = "scarecrow" if spell == "scarecrowify" else "doll"
+            self.floor_state(self.mine["floor"])["changed"][
+                "%d,%d" % (mob.x, mob.y)] = {
+                    "spell": spell, "kind": mob.kind, "day": -1, "pit": 0,
+                    "colour": None, "fig": fig}
+            self.gone(mob)
+            self.sound.play("chop")
+            self.say("%s %s" % (cap(the), CHANGED[spell][1]), "gold")
             self.end_turn(TOOL_COST)
             return
         colours = {"chickenfy": HEN_COLOURS, "cowify": COW_COLOURS,
@@ -13515,6 +13616,9 @@ class Game:
         self.end_turn(TOOL_COST)
 
     def changed_name(self, e):
+        if e.get("fig"):
+            return "the %s that was %s" % (e["fig"],
+                                           an(MONSTERS[e["kind"]].name))
         if e["spell"] == "chairify":
             return "the %s that was %s" % (e["furn"],
                                            an(MONSTERS[e["kind"]].name))
@@ -13525,6 +13629,8 @@ class Game:
         spell, kind, c = e["spell"], e["kind"], e["colour"]
         if spell == "chairify":
             return self.furn_tile("m" + kind, e["furn"], self.mon_look(kind))
+        if e.get("fig"):
+            return self.figure_tile("m" + kind, e["fig"], self.mon_look(kind))
         if spell == "sheepify":
             ready = self.st["day"] - e["day"] >= SHEAR_DAYS
             return ("sheepf_" if ready else "sheep_") + c
@@ -13545,6 +13651,10 @@ class Game:
         if spell == "chairify":
             self.furn_menu(cap(name), e["furn"], name, e, None,
                            lambda: self.lift_mine_furn(x, y), squeeze)
+            return
+        if e.get("fig"):
+            self.figure_menu(cap(name), e["fig"], name, e, None,
+                             lambda: self.lift_mine_figure(x, y), squeeze)
             return
         if spell == "looify":
             rows = [("Go in", lambda: self.enter_mine_loo(x, y))]
@@ -13883,6 +13993,19 @@ class Game:
                  "on your farm, or in your cabin.)" % n, "good")
         self.end_turn(TOOL_COST)
 
+    def lift_mine_figure(self, x, y):
+        e = self.changed_at(x, y)
+        if not e or not self.heave(FIGURES[e["fig"]][1]):
+            return
+        del self.floor_state(self.mine["floor"])["changed"]["%d,%d" % (x, y)]
+        n = "%s %s" % (MONSTERS[e["kind"]].name, e["fig"])
+        self.give(n)
+        self.say("You %s the %s. (Hold it and set it down %s.)" % (
+            "shoulder" if FIGURES[e["fig"]][2] else "tuck away", n,
+            "out on your farm, to mind the crops" if FIGURES[e["fig"]][2]
+            else "on your farm, or in your cabin"), "good")
+        self.end_turn(TOOL_COST)
+
     def lift_statue(self, n):
         """Pick up a villager who's been turned to gold."""
         vid = n.vid
@@ -13926,6 +14049,9 @@ class Game:
         if furn == "tree":
             self.plant_tree(x, y, item)
             return
+        if furn in FIGURES:
+            self.place_figure(x, y, item)
+            return
         if not self.statue_spot(x, y):
             self.say("Set %s down on open ground on your farm, or on the "
                      "floor of your cabin." % ("furniture" if furn else
@@ -13958,8 +14084,43 @@ class Game:
                      "fine there." % item, "good")
         self.end_turn(TOOL_COST)
 
+    def place_figure(self, x, y, item):
+        """Set a scarecrow or a doll down: a scarecrow out on the farm, a
+        doll anywhere a statue would go."""
+        what, who, fig = STATUE_OF[item]
+        if not self.figure_spot(x, y, fig):
+            self.say("Stand a scarecrow up on open ground out on your farm." if
+                     FIGURES[fig][2] else "Set it down on open ground on "
+                     "your farm, or on the floor of your cabin.", "info")
+            self.render()
+            return
+        self.take(item)
+        if what == "mon":
+            self.decor()["%s:%d,%d" % (self.area.key, x, y)] = {
+                "kind": who, "day": -1, "fig": fig}
+        else:
+            n = self.npcs[who]
+            n.where, n.x, n.y = self.area.key, x, y
+            n.goal, n.path, n.stuck = None, [], 0
+        self.sound.play("chop")
+        self.flash(x, y, "sparkle")
+        if fig in ("scarecrow", "scare-cat"):
+            self.say("You drive the pole of the %s into the ground and stand "
+                     "it up straight. The crops round it are safe from the "
+                     "crows now." % item, "good")
+        else:
+            self.say("You set the %s down just so. %s" % (item, random.choice(
+                ("It looks as if it's always been there.",
+                 "It sits up very straight.", "It looks right at home."))),
+                "good")
+        if what == "vil":
+            self.say(self.figure_mood(who, fig)[0], "info")
+        self.end_turn(TOOL_COST)
+
     def decor_item(self, d):
         """What a decoration is called, in your bag."""
+        if d.get("fig"):
+            return "%s %s" % (MONSTERS[d["kind"]].name, d["fig"])
         if d.get("tree"):
             return MONSTERS[d["kind"]].name + " tree"
         if d.get("furn"):
@@ -13975,6 +14136,11 @@ class Game:
             self.furn_menu("The " + self.decor_item(d), d["furn"],
                            "the " + self.decor_item(d), d, None,
                            lambda: self.lift_decor(x, y))
+            return
+        if d.get("fig"):
+            self.figure_menu("The " + self.decor_item(d), d["fig"],
+                             "the " + self.decor_item(d), d, None,
+                             lambda: self.lift_decor(x, y))
             return
         name = "golden " + MONSTERS[d["kind"]].name
         rows = []
@@ -13998,7 +14164,8 @@ class Game:
     def lift_decor(self, x, y):
         d = self.decor_at(x, y)
         if not self.heave(TREE_HEFT if d.get("tree") else FURN_HEFT
-                          if d.get("furn") else STATUE_HEFT):
+                          if d.get("furn") else FIGURES[d["fig"]][1]
+                          if d.get("fig") else STATUE_HEFT):
             return
         self.decor().pop("%s:%d,%d" % (self.area.key, x, y))
         n = self.decor_item(d)
@@ -15709,7 +15876,9 @@ class Game:
             return self.wand_target(x - self.pos()[0],
                                     y - self.pos()[1]) is not None
         if h in STATUE_OF:
-            return self.tree_spot(x, y) if STATUE_OF[h][2] == "tree" else \
+            fig = STATUE_OF[h][2]
+            return self.tree_spot(x, y) if fig == "tree" else \
+                self.figure_spot(x, y, fig) if fig in FIGURES else \
                 self.statue_spot(x, y)
         if a.key == "greenhouse" and a.inside(x, y):
             t = a.grid[y][x]
@@ -15834,9 +16003,10 @@ class Game:
         return self.st.setdefault("furniture", {}).get(vid)
 
     def rooted(self, vid):
-        """Statues, trees, outhouses and furniture stay where they are."""
+        """Statues, trees, outhouses, furniture, scarecrows and dolls stay
+        where they are."""
         return self.statue(vid) or self.tree(vid) or self.loo(vid) or \
-            bool(self.furn(vid))
+            bool(self.furn(vid)) or bool(self.figure(vid))
 
     def wand_target(self, dx, dy):
         """The first person a spell cast that way would hit, or None.
@@ -15943,6 +16113,17 @@ class Game:
         name = VILLAGERS[vid]["short"]
         self.flash(n.x, n.y, "sparkle")
         spell = self.p.get("spell")
+        if self.combine(n, spell):
+            return
+        if spell in ("scarecrowify", "dollify"):
+            self.figure_spell(n, spell)
+            return
+        if self.figure(vid) and spell != "genderswap":
+            self.say("The spell rustles over the %s that is %s and is gone. "
+                     "Straw and stuffing don't hold with that sort of "
+                     "magic." % (self.figure(vid), name), "info")
+            self.end_turn(TOOL_COST)
+            return
         if spell == "chairify":
             self.chairify(n)
             return
@@ -16064,6 +16245,10 @@ class Game:
         if self.furn(vid):
             return self.furn_tile(vid, self.furn(vid),
                                   VILLAGERS[vid]["look"])
+        if self.figure(vid):
+            return self.vfigure_tile(vid)
+        if self.tree(vid) and self.gilded(vid):
+            return self.gilt_tile(vid)
         if self.tree(vid):
             t = self.st.get("fruitful", {}).get(vid)
             if t and t.get("fruit"):
@@ -16325,6 +16510,8 @@ class Game:
         st["trees"].remove(vid)
         st["fruitful"].pop(vid, None)
         st["vtrees"].pop(vid, None)
+        if self.gilded(vid):
+            st["gilded"].remove(vid)
         n.goal, n.path, n.stuck = None, [], 0
         self.say("The bark splits and falls away like old leaves, and %s "
                  "stumbles out, shaking twigs from %s hair." % (
@@ -16407,7 +16594,7 @@ class Game:
             self.end_talk()
         likes = self.likes_change(vid, "chairify")
         if not furn:
-            furn = random.choice(list(FURNITURE))
+            furn = random.choice(CHAIR_PIECES)
             st.setdefault("furniture", {})[vid] = furn
             n.goal, n.path, n.stuck = None, [], 0
             self.sound.play("door")
@@ -16431,6 +16618,7 @@ class Game:
             return
         del st["furniture"][vid]
         st.get("furn_day", {}).pop(vid, None)
+        st.get("was_furn", {}).pop(vid, None)
         n.goal, n.path, n.stuck = None, [], 0
         self.sound.play("door")
         self.say("The %s that is %s unfolds with a long creak, and %s "
@@ -16529,6 +16717,477 @@ class Game:
         self.give(item)
         self.say("You hoist the %s onto your back. (Hold it and set it down "
                  "on your farm, or in your cabin.)" % item, "good")
+        self.end_turn(TOOL_COST)
+
+    # ── Scarecrows and dolls ──
+    #
+    # Scarecrowify makes somebody a scarecrow, and dollify a little doll
+    # ("figures": vid -> "scarecrow", or "doll", or what another spell made
+    # of a scarecrow: a "scare-cat" or a "corn dolly").  Like furniture they
+    # stay put till you pick them up, and you set them down on your farm or
+    # in your cabin (a scarecrow keeps to the fields).  A monster changed
+    # in the mine is one for good, and at home a decoration ("decor", with
+    # "fig").  Each does you a good turn once a day.
+
+    def figure(self, vid):
+        """What scarecrow or doll somebody is, or None."""
+        return self.st.setdefault("figures", {}).get(vid)
+
+    def scarecrow(self, vid):
+        """A scarecrow, a scare-cat or a corn dolly: what scarecrowify
+        made, whatever came after."""
+        return FIG_SPELL.get(self.figure(vid)) == "scarecrowify"
+
+    def doll(self, vid):
+        return self.figure(vid) == "doll"
+
+    def figure_tile(self, key, fig, look):
+        """The sprite of somebody (key: a villager, or "m" and a monster)
+        as a scarecrow or a doll, drawn the first time it's wanted."""
+        n = "fig_%s_%s" % (key, fig.replace(" ", "_").replace("-", "_"))
+        if hasattr(self, "base") and n not in self.base:
+            self.paint_sprite(n, figure_art(fig, look), hasattr(self, "img"))
+        return n
+
+    def vfigure_tile(self, vid):
+        swap = self.swapped(vid)
+        return self.figure_tile(vid + ("x" if swap else ""),
+                                self.figure(vid), self.look_of(vid))
+
+    def figure_spell(self, n, spell):
+        """Scarecrowify or dollify: a scarecrow or a doll, rooted where
+        they stood, till you pick it up.  Some like it and some don't.
+        Cast again to bring them back."""
+        vid = n.vid
+        name = VILLAGERS[vid]["short"]
+        st = self.st
+        flags = st["flags"]
+        fig = self.figure(vid)
+        made = "scarecrow" if spell == "scarecrowify" else "doll"
+        if fig and FIG_SPELL[fig] != spell:
+            self.say("The spell rustles over the %s that is %s and slides "
+                     "off. It's quite enough of a thing already." % (
+                         fig, name), "info")
+            self.end_turn(TOOL_COST)
+            return
+        if not fig:
+            why = ("The spell skids off the gold." if self.statue(vid) else
+                   "The spell slides off the hen's feathers. Hens are hens."
+                   if self.chicken(vid) else
+                   BEASTS[self.beast(vid)]["bounce"]
+                   if self.hoofed(vid) else
+                   "The spell glances off %s's starched apron. A maid "
+                   "stays a maid until the spell that made her is undone."
+                   % name if self.maid(vid) else
+                   "The spell sinks into %s's bark and is gone." % name
+                   if self.tree(vid) else
+                   "The spell splinters against the outhouse door."
+                   if self.loo(vid) else
+                   "The spell soaks into the %s that is %s like polish."
+                   % (self.furn(vid), name) if self.furn(vid) else None)
+            if why:
+                self.say(why, "info")
+                self.end_turn(TOOL_COST)
+                return
+        if self.talk:
+            self.end_talk()
+        likes = self.likes_change(vid, spell)
+        flag = "scare" if made == "scarecrow" else "doll"
+        if not fig:
+            st["figures"][vid] = made
+            n.goal, n.path, n.stuck = None, [], 0
+            self.sound.play("chop" if made == "scarecrow" else "pick")
+            self.say((
+                "Straw bursts from %s's cuffs, a sack face pulls tight, a "
+                "hat thumps down, and there's a scarecrow where %s stood, "
+                "arms out on a pole, %s." if made == "scarecrow" else
+                "%s shrinks, and shrinks, and sits down with a soft flump: "
+                "a little doll where %s stood, with button eyes and their "
+                "clothes in miniature, %s.") % (
+                    name, name, ("grinning a stitched grin" if made ==
+                                 "scarecrow" else "smiling a painted smile")
+                    if likes else "glaring with button eyes"), "quest")
+            if likes:
+                pts = 0 if flag + "liked:" + vid in flags else 150
+                flags.append(flag + "liked:" + vid)
+            else:
+                pts = -200
+            if pts:
+                self.befriend(vid, pts, quiet=True)
+                self.say("(%s %s.)" % (name, "seems to enjoy being %s" %
+                                       an(made) if pts > 0 else
+                                       "is upset with you"),
+                         "heart" if pts > 0 else "bad")
+            self.end_turn(TOOL_COST)
+            return
+        del st["figures"][vid]
+        st.get("fig_day", {}).pop(vid, None)
+        n.goal, n.path, n.stuck = None, [], 0
+        self.sound.play("door")
+        self.say((
+            "The straw falls out of the %s that is %s in a heap, and %s "
+            "steps off the pole, picking it out of their hair." if
+            made == "scarecrow" else
+            "The %s that is %s grows, and grows, and %s is back, blinking, "
+            "rubbing their cheeks.") % (fig, name, name), "quest")
+        if likes:
+            pts = -80
+        else:
+            pts = 0 if flag + "fixed:" + vid in flags else 120
+            flags.append(flag + "fixed:" + vid)
+        self.talk = {"v": vid, "mode": "kw", "expr": "surprised",
+                     "text": ""}
+        self.shell.show_entry()
+        self.friend(vid)["met"] = True
+        self.speak(vid, (SCARE_BACK if made == "scarecrow" else DOLL_BACK)[
+            vid][0 if likes else 1])
+        if pts:
+            self.befriend(vid, pts)
+            self.say("(%s %s.)" % (name, "likes you more for it" if pts > 0
+                                   else "is upset with you"),
+                     "heart" if pts > 0 else "bad")
+        self.pass_time(TOOL_COST)
+        self.talk_menu()
+
+    def figure_mood(self, vid, fig):
+        """A rustle (or a squeak) from a villager scarecrow or doll, glad or
+        cross."""
+        glad = self.likes_change(vid, FIG_SPELL[fig])
+        return random.choice(FIG_SOUNDS[fig][0 if glad else 1]).replace(
+            "{who}", VILLAGERS[vid]["short"]).replace("{what}", fig), glad
+
+    def figure_bump(self, n):
+        """Walking into somebody who's a scarecrow or a doll: its good
+        turn, pick it up, or squeeze past."""
+        vid = n.vid
+        name = VILLAGERS[vid]["short"]
+        fig = self.figure(vid)
+        self.say(self.figure_mood(vid, fig)[0], "info")
+
+        def squeeze():
+            if self.squeeze_past(n):
+                self.say("You squeeze past the %s that is %s." % (fig, name),
+                         "info")
+            self.end_turn(1)
+        state = self.st.setdefault("fig_day", {}).setdefault(
+            vid, {"day": -1})
+        self.figure_menu("The %s that is %s" % (fig, name), fig,
+                         "the %s that is %s" % (fig, name), state, vid,
+                         lambda: self.lift_figure(n),
+                         ("Squeeze past", squeeze))
+
+    def figure_menu(self, title, fig, name, state, vid, lift, squeeze=None):
+        """What you can do with a scarecrow or a doll: its good turn, once
+        a day (state["day"] says when it last did one), and picking it
+        up."""
+        rows = []
+        if state.get("day") != self.st["day"]:
+            rows.append((FIG_USE[fig][0],
+                         lambda: self.figure_use(fig, name, state, vid)))
+        if fig in ("scarecrow", "scare-cat"):
+            title += " (keeps the crows off %d squares round)" % (
+                SCARECAT_RANGE if fig == "scare-cat" else SCARE_RANGE)
+        rows.append(("Pick it up (%d energy)" % FIGURES[fig][1], lift))
+        if squeeze:
+            rows.append(squeeze)
+        self.open_menu(title, rows + [("Leave it", lambda: None)])
+
+    def figure_use(self, fig, name, state, vid=None):
+        """A scarecrow's straw, a scare-cat's purr, a wish on a corn dolly,
+        or a doll's whisper."""
+        p = self.p
+        state["day"] = self.st["day"]
+        if fig == "doll":
+            self.doll_whisper(name)
+        else:
+            if fig == "corn dolly":
+                p["magic"] = min(p["max_magic"], p["magic"] + 1)
+            else:
+                self.give("hay")
+            self.sound.play("pick")
+            self.say(cap(FIG_USE[fig][1].replace("{who}", name)), "good")
+        if vid:
+            line, glad = self.figure_mood(vid, fig)
+            self.befriend(vid, 30 if glad else -10, quiet=True)
+            self.say(line, "heart" if glad else "bad")
+        self.end_turn(TOOL_COST)
+
+    def doll_whisper(self, name):
+        """A doll whispers what somebody in the village loves best (and
+        you'll remember it), or, when you know it all, a little nothing."""
+        known = self.st.setdefault("tastes", {})
+        pool = [(o, i) for o in VILLAGERS for i in VILLAGERS[o]["loves"]
+                if not i.startswith("kind:") and i in ITEMS and
+                known.get(o, {}).get(i) != "love"]
+        met = [(o, i) for o, i in pool if self.friend(o).get("met")]
+        self.sound.play("pick")
+        if not pool:
+            self.say("You hold %s to your ear. %s" % (name, random.choice(
+                DOLL_NOTHING)), "info")
+            return
+        o, item = random.choice(met or pool)
+        self.learn_taste(o, item, "love")
+        self.say("You hold %s to your ear, and a tiny voice whispers: \"%s\""
+                 % (name, random.choice(DOLL_WHISPERS).replace(
+                     "{who}", VILLAGERS[o]["short"]).replace(
+                         "{it}", gift_words(item))), "good")
+        self.say("(You'll remember that: %s loves %s.)" % (
+            VILLAGERS[o]["short"], item), "heart")
+
+    def lift_figure(self, n):
+        """Pick up a villager who's a scarecrow or a doll."""
+        vid = n.vid
+        fig = self.figure(vid)
+        if not self.heave(FIGURES[fig][1]):
+            return
+        n.where, n.goal, n.path = "carried", None, []
+        item = "%s that is %s" % (fig, VILLAGERS[vid]["short"])
+        self.give(item)
+        self.say("You %s the %s. (Hold it and set it down %s.)" % (
+            "pull up the pole and shoulder" if FIGURES[fig][2] else
+            "tuck away", item, "out on your farm, to mind the crops"
+            if FIGURES[fig][2] else "on your farm, or in your cabin"),
+            "good")
+        self.end_turn(TOOL_COST)
+
+    def figure_spot(self, x, y, fig):
+        """Can a scarecrow or doll go down here?  A scarecrow keeps to the
+        farm; the rest go anywhere a statue would."""
+        return self.statue_spot(x, y) and (
+            not FIGURES[fig][2] or self.area.key == "valley")
+
+    # ── Crows ──
+    #
+    # A week after you come, the crows find your farm.  On a dry morning
+    # they may come down on the crops no scarecrow guards and eat a few
+    # (they've no taste for hay), and sit about on the empty beds till
+    # you come near or the morning's over ("crows": square -> 1, for
+    # today).  A scarecrow keeps them off the crops for SCARE_RANGE squares
+    # round, a scare-cat for SCARECAT_RANGE.
+
+    def scare_spots(self):
+        """Where scarecrows stand on your farm, and how far each one
+        reaches."""
+        out = []
+        for vid, fig in self.st.get("figures", {}).items():
+            n = self.npcs[vid]
+            if fig in ("scarecrow", "scare-cat") and n.where == "valley" \
+                    and on_farm(n.x, n.y):
+                out.append((n.x, n.y, SCARECAT_RANGE if fig == "scare-cat"
+                            else SCARE_RANGE))
+        for k, d in self.decor().items():
+            if d.get("fig") == "scarecrow" and k.startswith("valley:"):
+                x, y = map(int, k[7:].split(","))
+                out.append((x, y, SCARE_RANGE))
+        return out
+
+    def guarded(self, x, y, spots):
+        return any((x - sx) ** 2 + (y - sy) ** 2 <= r * r
+                   for sx, sy, r in spots)
+
+    def crows_come(self):
+        """At first light: on a dry morning, once they've found the farm,
+        the crows may eat a few of the crops no scarecrow guards."""
+        st = self.st
+        st["crows"] = {}
+        if st["day"] < CROW_START or st["weather"] in ("rain", "storm",
+                                                       "snow"):
+            return
+        spots = self.scare_spots()
+        bare = [k for k, s in sorted(st["soil"].items())
+                if s[1] and not s[3] and s[1] != "hay" and
+                not self.guarded(*map(int, k.split(",")), spots)]
+        if len(bare) < CROW_MIN or random.random() > CROW_CHANCE:
+            return
+        eaten = random.sample(bare, min(len(bare), random.randint(
+            1, 1 + len(bare) // 12)))
+        what = {}
+        for k in eaten:
+            s = st["soil"][k]
+            what[s[1]] = what.get(s[1], 0) + 1
+            s[1], s[2], s[3] = None, 0, 0
+            st.setdefault("care", {})[k] = [0, 0, 0]
+            st["crows"][k] = 1
+        st["stats"]["crows"] = st["stats"].get("crows", 0) + len(eaten)
+        self.say("Caw! Crows came down on your fields at first light and "
+                 "ate %s." % and_list(
+                     an(c) if n == 1 else "%d %s" % (n, plural(c, n))
+                     for c, n in sorted(what.items())), "bad")
+        if "crows" not in st["flags"]:
+            st["flags"].append("crows")
+            self.say("(A scarecrow would keep them off the crops round it. "
+                     "Your wand can make one, of somebody, or of a "
+                     "monster in the old mine that you could carry home.)",
+                     "quest")
+
+    def crows_here(self):
+        """The crows still sitting about on your beds this morning."""
+        if self.area.key != "valley" or self.st["minute"] >= CROWS_LEAVE:
+            return {}
+        return self.st.get("crows", {})
+
+    def scare_crows(self, x, y):
+        """Come near the crows and up they go."""
+        crows = self.crows_here()
+        near = [k for k in crows if abs(int(k.split(",")[0]) - x) <= 3 and
+                abs(int(k.split(",")[1]) - y) <= 3]
+        if not near:
+            return
+        self.st["crows"] = {}
+        self.sound.play("caw")
+        self.say("Caw! Caw! The crows flap up off your beds and away over "
+                 "the fence.", "info")
+
+    def corn_luck(self):
+        """The extra chance of a double crop the corn dollies on your
+        farm and in your cabin give."""
+        n = 0
+        for vid, fig in self.st.get("figures", {}).items():
+            w = self.npcs[vid]
+            if fig == "corn dolly" and (w.where == "cabin" or
+                                        w.where == "valley" and
+                                        on_farm(w.x, w.y)):
+                n += 1
+        return CORN_LUCK * min(n, CORN_LUCK_MOST)
+
+    # ── Spells on spells ──
+    #
+    # Some spells, cast on somebody another spell has changed, make
+    # something new: petrify on a tree gilds it ("gilded"); horseify on a
+    # piece of furniture makes a rocking horse ("was_furn" remembers what
+    # it was); catify on a scarecrow makes a scare-cat; dollify on a
+    # scarecrow, a corn dolly.  Cast the same spell again to undo just
+    # that; the spell that made the first change undoes the lot.
+
+    def gilded(self, vid):
+        return vid in self.st.setdefault("gilded", [])
+
+    def combine(self, n, spell):
+        """True if the spell was one of those, and did it."""
+        vid = n.vid
+        name = VILLAGERS[vid]["short"]
+        st = self.st
+        fig = self.figure(vid)
+        if spell == "petrify" and self.tree(vid):
+            line = random.choice(TREE_HAPPY if self.likes_change(
+                vid, "treeify") else TREE_CROSS).replace("{who}", name)
+            if self.gilded(vid):
+                st["gilded"].remove(vid)
+                self.say("The gold peels from %s's bark like old paint and "
+                         "flutters away, and the leaves are leaves again. "
+                         "%s" % (name, line), "quest")
+            else:
+                st["gilded"].append(vid)
+                self.sound.play("gold")
+                self.say("Gold races up %s's trunk and out along every twig "
+                         "till each leaf is a thin, chiming sheet of it: a "
+                         "golden tree! It'll shed a little gold leaf once a "
+                         "day, if you shake it. %s" % (name, line), "gold")
+        elif spell == "horseify" and self.furn(vid):
+            was = st.setdefault("was_furn", {})
+            furn = self.furn(vid)
+            if furn == "rocking horse":
+                back = was.pop(vid, "chair")
+                st["furniture"][vid] = back
+                self.say("The rocking horse that is %s gives a last creaky "
+                         "neigh, folds its legs, and settles back into %s." % (
+                             name, an(back)), "quest")
+            else:
+                was[vid] = furn
+                st["furniture"][vid] = "rocking horse"
+                self.sound.play("neigh")
+                self.say("The %s that is %s bucks, sprouts a mane and a "
+                         "tail, and settles on a pair of rockers: a rocking "
+                         "horse! %s" % (furn, name, random.choice(
+                             CREAK_HAPPY if self.likes_change(
+                                 vid, "chairify") else CREAK_ANGRY).replace(
+                             "{who}", name).replace("{what}",
+                                                    "rocking horse")),
+                         "quest")
+        elif spell == "catify" and fig in ("scarecrow", "scare-cat"):
+            if fig == "scare-cat":
+                st["figures"][vid] = "scarecrow"
+                self.say("The ears and tail wither away to straw, and the "
+                         "scare-cat that is %s is a plain scarecrow again." %
+                         name, "quest")
+            else:
+                st["figures"][vid] = "scare-cat"
+                self.sound.play("meow")
+                self.say("Two pointed ears poke up through the hat that is "
+                         "%s's, whiskers bristle, a tail curls out of the "
+                         "trousers, and the button eyes go green: a "
+                         "scare-cat! Crows hate cats; this one will keep "
+                         "them off much further than a scarecrow." % name,
+                         "quest")
+            self.say(self.figure_mood(vid, st["figures"][vid])[0], "info")
+        elif spell == "dollify" and fig in ("scarecrow", "corn dolly"):
+            if fig == "corn dolly":
+                st["figures"][vid] = "scarecrow"
+                self.say("The corn dolly that is %s unplaits, swells, and "
+                         "climbs back up its pole: a scarecrow again." %
+                         name, "quest")
+            else:
+                st["figures"][vid] = "corn dolly"
+                self.say("The scarecrow that is %s shrinks, and the straw "
+                         "twists and plaits itself into a little corn dolly, "
+                         "tied with a ribbon the colour of %s shirt. It "
+                         "won't frighten a crow, but a corn dolly on the "
+                         "farm or in the cabin brings a lucky harvest." % (
+                             name, "their"), "quest")
+            self.say(self.figure_mood(vid, st["figures"][vid])[0], "info")
+        else:
+            return False
+        n.goal, n.path, n.stuck = None, [], 0
+        self.end_turn(TOOL_COST)
+        return True
+
+    def gilt_tile(self, vid):
+        """A golden tree: the tree somebody is, all in gold."""
+        gh = self.npcs[vid].where == "greenhouse"
+        season = 1 if gh else self.season()
+        n = "gtv_%s_%d" % (vid, season)
+        if hasattr(self, "base") and n not in self.base:
+            self.paint_sprite(n, golden(tree_art(VILLAGERS[vid]["look"],
+                                                 season)),
+                              hasattr(self, "img"))
+        return n
+
+    def gilt_bump(self, n):
+        """Walking into a golden tree: shake down gold leaf, once a day."""
+        vid = n.vid
+        name = VILLAGERS[vid]["short"]
+        glad = self.likes_change(vid, "treeify")
+        self.say(random.choice(GILT_HAPPY if glad else GILT_CROSS).replace(
+            "{who}", name), "info")
+
+        def push():
+            if self.squeeze_past(n):
+                self.say("You squeeze between %s's golden branches, which "
+                         "ring like bells." % name, "info")
+            self.end_turn(1)
+        rows = []
+        if self.st.setdefault("gilt_day", {}).get(vid) != self.st["day"]:
+            rows.append(("Shake down some gold leaf",
+                         lambda: self.shake_gilt(n)))
+        self.open_menu("The golden tree that is %s" % name, rows + [
+            ("Dig it up (%d energy)" % TREE_HEFT, lambda: self.lift_tree(n)),
+            ("Push past", push), ("Leave it", lambda: None)])
+
+    def shake_gilt(self, n):
+        vid = n.vid
+        name = VILLAGERS[vid]["short"]
+        self.st["gilt_day"][vid] = self.st["day"]
+        gold = random.randint(*GILT_GOLD)
+        self.p["gold"] += gold
+        self.sound.play("gold")
+        self.say("You shake the golden tree that is %s, and gold leaf comes "
+                 "fluttering down round you: %dg." % (name, gold), "gold")
+        if self.likes_change(vid, "treeify"):
+            self.befriend(vid, 30, quiet=True)
+            self.say("The branches chime, delighted. It tickles.", "heart")
+        else:
+            self.befriend(vid, -10, quiet=True)
+            self.say("The branches clang crossly. That was theirs.", "bad")
         self.end_turn(TOOL_COST)
 
     def looify(self, n):
@@ -17060,6 +17719,9 @@ class Game:
         them be.  A fruit tree in fruit, you pick first."""
         vid = n.vid
         name = VILLAGERS[vid]["short"]
+        if self.gilded(vid):
+            self.gilt_bump(n)
+            return
         t = self.st["fruitful"].get(vid)
         if t and t.get("fruit"):
             self.pick_villager_fruit(n, t)
@@ -17084,6 +17746,16 @@ class Game:
         tree."""
         vid = n.vid
         name = VILLAGERS[vid]["short"]
+        if self.gilded(vid):
+            self.say({"axe": "The axe rings off %s's golden trunk and jars "
+                             "you to the elbows. Not a scratch.",
+                      "fertilizer": "The fertilizer slides off %s's golden "
+                                    "roots. Gold doesn't need feeding.",
+                      }.get(tool, "The water beads and runs off %s's "
+                                  "golden bark. Gold doesn't drink.") %
+                     name, "info")
+            self.end_turn(1)
+            return
         if tool == "axe":
             self.chop_villager(n)
             return
@@ -17502,6 +18174,7 @@ class Game:
             for who, t in sorted(st["fruitful"].items()):
                 tree = self.npcs.get(who)
                 if not tree or not t.get("fruit") or not self.tree(who) or \
+                        self.gilded(who) or \
                         not (tree.where == "greenhouse" or
                              tree.where == "valley" and
                              on_farm(tree.x, tree.y)):
@@ -19507,6 +20180,13 @@ class Game:
                      "gold")
             self.end_turn(TOOL_COST)
             return
+        if self.figure(vid):
+            self.say("Pink sparks fizz over the %s that is %s, and the "
+                     "stuffing shifts about inside: it's the other sex "
+                     "now, as much as a %s can be." % (
+                         self.figure(vid), name, self.figure(vid)), "quest")
+            self.end_turn(TOOL_COST)
+            return
         if self.talk:
             self.end_talk()
         likes = self.likes_change(vid)
@@ -20473,7 +21153,7 @@ class Game:
         of one quality), and the bed ready to grow again."""
         name = s[1]
         got = self.quality(k) + name
-        n = 2 if random.random() < 0.12 else 1
+        n = 2 if random.random() < 0.12 + self.corn_luck() else 1
         if name == "hay":               # cut, not picked: no silver hay
             got, n = "hay", HAY_CUT + (random.random() < 0.25)
         self.give(got, n)
@@ -20822,7 +21502,8 @@ class Game:
         for t, care in [(t, t) for t in list(st["orchard"].values()) +
                         list(st["gh_trees"].values())] + [
                             (t, self.vtree(vid))
-                            for vid, t in st["fruitful"].items()]:
+                            for vid, t in st["fruitful"].items()
+                            if not self.gilded(vid)]:
             fed = self.tree_fed(care)
             if fed and self.tree_stage(t) != "m":
                 t["planted"] -= 1               # two days' growth in one
@@ -20838,6 +21519,7 @@ class Game:
                 st["apples"][k] = min(3, st["apples"].get(k, 0) + 1)
         else:
             st["apples"] = {}
+        self.crows_come()
         self.spawn_forage()
         self.stock_quarry()
         self.regrow_trees()
@@ -21209,6 +21891,10 @@ class Game:
         if self.furn(vid):
             self.walking = None
             self.furn_bump(n)
+            return
+        if self.figure(vid):
+            self.walking = None
+            self.figure_bump(n)
             return
         if self.is_cow(vid):
             self.walking = None
@@ -21623,7 +22309,8 @@ class Game:
         """What the wand has made of somebody, most striking first, or
         None."""
         for kind, test in (("loo", self.loo), ("furniture", self.furn),
-                           ("tree", self.tree),
+                           ("scarecrow", self.scarecrow),
+                           ("doll", self.doll), ("tree", self.tree),
                            ("chicken", self.chicken), ("cow", self.is_cow),
                            ("sheep", self.is_sheep),
                            ("cat", lambda v: self.beast(v) == "cat"),
@@ -21652,7 +22339,8 @@ class Game:
                      "cow": "cowify", "sheep": "sheepify",
                      "cat": "catify", "dog": "dogify",
                      "horse": "horseify", "rabbit": "bunnify",
-                     "furniture": "chairify"}.get(
+                     "furniture": "chairify", "scarecrow": "scarecrowify",
+                     "doll": "dollify"}.get(
                          kind, "genderswap")
             likes = self.likes_change(other, spell)
             line += " " + random.choice(GOSSIP_HINTS[kind][0 if likes
@@ -22406,6 +23094,10 @@ class Game:
             out.append("loo")
         if self.furn(vid):
             out.append(self.furn(vid))
+        if self.scarecrow(vid):
+            out.append("scarecrow")
+        if self.doll(vid):
+            out.append("doll")
         if self.maid(vid):
             out.append("maid")
         if self.swapped(vid):
@@ -22484,7 +23176,8 @@ class Game:
             back = back and back[0 if glad else 1]
         else:
             table = {"chicken": CHICKEN_BACK, "tree": TREE_BACK,
-                     "loo": LOO_BACK}.get(kind)
+                     "loo": LOO_BACK, "scarecrow": SCARE_BACK,
+                     "doll": DOLL_BACK}.get(kind)
             back = table and table.get(vid) and table[vid][0 if glad else 1]
         if back:
             back = re.sub(r"^\(\w+\)", "", back).strip()
@@ -23377,6 +24070,7 @@ class Game:
                                 lit[k] = min(b, lit.get(k, 2))
         soil, things = st["soil"], self.thing_at
         decor = st.get("decor", {})
+        crows = self.crows_here()
         for j in range(rows):
             y = cy + j
             for i in range(cols):
@@ -23424,6 +24118,9 @@ class Game:
                     if d and d.get("tree"):
                         mid = ("mtreeg_" if a.key == "greenhouse" else
                                "mtree_") + d["kind"]
+                    elif d and d.get("fig"):
+                        mid = self.figure_tile("m" + d["kind"], d["fig"],
+                                               self.mon_look(d["kind"]))
                     elif d:
                         mid = self.furn_tile(
                             "m" + d["kind"], d["furn"],
@@ -23433,6 +24130,8 @@ class Game:
                         mid = "bowl_full" if self.bowl_full(a.key) else \
                             "bowl"
                     top = people.get((x, y))
+                    if not top and k in crows:
+                        top = "crow"
                     if (x, y) == (px, py):
                         top = "you" if not mount else mount
                     if a.key == "mine" and self.mine and \
@@ -24432,6 +25131,13 @@ def describe_item(n):
     if kind == "statue":
         bits.append("Heavy, golden and gleaming. Hold it and set it down on "
                     "your farm or in your cabin.")
+    if kind == "figure":
+        bits.append("It blinks its button eyes at you. Hold it and set it "
+                    "down: %s." % ("out on your farm, where it keeps the "
+                                   "crows off the crops round it" if
+                                   STATUE_OF[n][2] in ("scarecrow",
+                                                       "scare-cat") else
+                                   "on your farm, or in your cabin"))
     if kind == "furniture":
         bits.append("It blinks at you. Hold it and set it down on your farm "
                     "or in your cabin.")
@@ -24971,6 +25677,23 @@ FURN_SHAPES = {   # w wood, W its shadow, u cushion (their shirt), U its
         ".....wwwwww.....",
         "....wwwwwwww....",
         "....kkkkkkkk...."),
+    "rocking horse": (          # horseify, on a piece of furniture
+        "................",
+        "...kk...........",
+        "..kwwk..........",
+        ".kwwewu.........",
+        ".wwwwwwu........",
+        "wwwwwwwwu.......",
+        "wmwwwwwwwu....kk",
+        "......wuuuuuuwkk",
+        "......wUUUUUUwk.",
+        ".....wwwwwwwwww.",
+        ".....W......W...",
+        "....W........W..",
+        "...W..........W.",
+        "kk............kk",
+        ".kkkkkkkkkkkkkk.",
+        "................"),
 }
 
 
@@ -24985,6 +25708,122 @@ def furniture_art(kind, look):
            "m": "#7a2a2a", "k": "#3a2818", "l": "#f8e070", "c": "#f4f0e0",
            "a": "#3a6ab0", "b": "#c8a040", "f": "#e05878", "g": "#4a8a3a"}
     return art_pixels(pal, FURN_SHAPES[kind])
+
+
+FIGURE_SHAPES = {   # scarecrows and dolls: x hat, b its band (their
+    # shirt), h hair, k face, e eyes, m mouth, c shirt, C its shadow, r a
+    # patch (their trousers), p trousers, y straw, Y its shadow, w the
+    # pole, z whiskers, s shoes, o a white collar
+    "scarecrow": (
+        "................",
+        ".....xxxxxx.....",
+        "....xbbbbbbx....",
+        "..xxxxxxxxxxxx..",
+        "....hkkkkkkh....",
+        "....kekkkkek....",
+        "....kkkkkkkk....",
+        ".....kmmmmk.....",
+        ".......ww.......",
+        "yyccccccccccccyy",
+        "y.ccCcccrrcCcc.y",
+        "...ccCccrrcCc...",
+        "....pppppppp....",
+        "....pp.ww.pp....",
+        "....yy.ww.yy....",
+        ".......ww......."),
+    "scare-cat": (
+        "...hh......hh...",
+        "...hhxxxxxxhh...",
+        "....xbbbbbbx....",
+        "..xxxxxxxxxxxx..",
+        "....hkkkkkkh....",
+        "....kekkkkek....",
+        "..zzkkkkkkkkzz..",
+        ".....kmkkmk.....",
+        ".......ww.......",
+        "yyccccccccccccyy",
+        "y.ccCcccrrcCcc.y",
+        "...ccCccrrcCc...",
+        "....pppppppp..h.",
+        "....pp.ww.pp.h..",
+        "....yy.ww.yyh...",
+        ".......ww......."),
+    "corn dolly": (
+        "................",
+        "................",
+        ".......hh.......",
+        "......yYYy......",
+        "......eyye......",
+        "......yYYy......",
+        ".......yy.......",
+        ".....bbbbbb.....",
+        "...yy.yYYy.yy...",
+        "....yyyYYyyy....",
+        "......yYYy......",
+        ".....yYyyYy.....",
+        ".....YyYYyY.....",
+        "....yYyYYyYy....",
+        "....YyYyyYyY....",
+        "...yyyyyyyyyy..."),
+    "doll F": (
+        "................",
+        "................",
+        "......hhhh......",
+        ".....hhhhhh.....",
+        ".....hkkkkh.....",
+        "....hkekkekh....",
+        "....hkkmmkkh....",
+        "....hhkkkkhh....",
+        ".....cooooc.....",
+        "....kccccccck...",
+        "....k.cccc.k....",
+        "....cccccccc....",
+        "...CcCcCcCcCc...",
+        ".....kk..kk.....",
+        ".....ss..ss.....",
+        "................"),
+    "doll M": (
+        "................",
+        "................",
+        "......hhhh......",
+        ".....hhhhhh.....",
+        ".....hkkkkh.....",
+        ".....kekkek.....",
+        ".....kkmmkk.....",
+        "......kkkk......",
+        ".....cooooc.....",
+        "....kccccccck...",
+        "....k.cccc.k....",
+        "......pppp......",
+        ".....pppppp.....",
+        ".....pp..pp.....",
+        ".....ss..ss.....",
+        "................"),
+}
+
+
+def figure_art(kind, look):
+    """Somebody made a scarecrow (a sack face, their shirt stuffed with
+    straw, their trousers patched on), a scare-cat (the same, with ears,
+    whiskers and a tail), a corn dolly (plaited straw, a ribbon the colour
+    of their shirt) or a doll (button eyes, porcelain cheeks, their
+    clothes in miniature)."""
+    hair = look.get("hair", "#5a3a1e")
+    skin = SKIN[look.get("skin", 1) % len(SKIN)]
+    shirt = look.get("shirt", "#4a7ac0")
+    pants = look.get("pants", "#3a4a6a")
+    pal = {"x": mix("#c8a050", hair, 0.15), "b": shirt, "h": hair,
+           "k": mix("#c8a868", skin, 0.3), "e": "#1a1410", "m": "#5a3a1a",
+           "c": shirt, "C": shade(shirt, 0.75), "r": pants, "p": pants,
+           "y": "#e0c060", "Y": "#b89040", "w": "#7a5a3a", "z": "#2a2a2a",
+           "s": "#3a2a1a", "o": "#f4f0e8"}
+    if kind == "scare-cat":
+        pal["e"] = "#90d040"
+    if kind == "doll":
+        pal["k"] = mix(skin, "#ffffff", 0.3)
+        pal["m"] = "#d05060"
+        kind = "doll F" if look.get("body", "M") == "F" else "doll M"
+    return art_pixels(pal, FIGURE_SHAPES[kind])
 
 
 def loo_special_art(look, season, filthy, decor, tipped):
@@ -28002,7 +28841,7 @@ BEASTS["horse"] = {
               "and %s is back on two feet, rubbing their nose."}
 FURN_GROUP = {"chair": "seat", "armchair": "seat", "rocking chair": "seat",
               "table": "table", "lamp": "lamp", "bookcase": "books",
-              "grandfather clock": "clock"}
+              "grandfather clock": "clock", "rocking horse": "seat"}
 CHAIR_BACK = {   # turned back from furniture: glad of it, or sorry, by
     # what they were ({what} is the piece, for the seats)
     "rowan": {
@@ -28548,6 +29387,311 @@ CREAK_ANGRY = ["The {what} that is {who} creaks at you, crossly.",
                "{who} the {what} glares from somewhere about the middle.",
                "The {what} that is {who} wobbles a leg at your shin.",
                "{who} the {what} lets out a long, offended squeak."]
+SCARE_BACK = {   # turned back from a scarecrow: glad of it, or sorry
+    "rowan": ("(blush)...Stood in a field all day with nobody to talk to. "
+              "Crows kept their distance. Honestly? Perfect.",
+              "(cross)Straw down my collar. Straw in my boots. Otto hung a "
+              "horseshoe on my arm 'for luck'."),
+    "felix": ("(happy)Fresh air, sunshine, and not one patient. I may "
+              "prescribe it to myself.",
+              "(cross)A crow landed on my head and I couldn't even shoo it. "
+              "Do you know what crows carry?"),
+    "theo": ("(laugh)Dude, I was totally the scariest thing in that field. "
+             "Crows were like, nope. Respect.",
+             "(cross)Dude, a seagull sat on me. A SEAGULL. I'm a fisherman. "
+             "That's just insulting."),
+    "juniper": ("(blush)A field is very quiet. I made up three whole poems "
+                "about the wind. Don't ask to hear them.",
+                "(sad)My hat blew off and I couldn't fetch it. I watched it "
+                "roll all the way to the river."),
+    "wren": ("(laugh)I could hear the whole valley from up on that pole! I "
+             "hummed to the crows. I think they liked it.",
+             "(cross)Arms out like that all day? I couldn't play a note. My "
+             "fingers have forgotten the fiddle!"),
+    "ivy": ("(happy)Good sturdy pole, that. I checked the knots. I'd have "
+            "tied them myself.",
+            "(cross)The pole leaned. A whole day, leaning, and nobody "
+            "thought to fix it."),
+    "edmund": ("(happy)Guarding the harvest! A civic duty! I stood for the "
+               "valley's crops like a true mayor!",
+               "(cross)The Mayor of Apple Blossom Village, stuffed with "
+               "straw. Colm took a photograph. I'll never live it down."),
+    "rose": ("(laugh)Oh, I've never had such a lovely sit in the sun, dear. "
+             "And the crows were ever so polite.",
+             "(cross)Straw, dear. In places I shan't mention. At my age."),
+    "mabel": ("(surprised)Do you know, I counted every crop in that field? "
+              "I could tell you the yield to the turnip.",
+              "(cross)A whole day out of the shop, dear. Standing about like "
+              "a fool. I'll want it back in custom."),
+    "otto": ("(laugh)HA! The crows took one look at me and fled! As they "
+             "should! The fiercest scarecrow in the valley!",
+             "(cross)Arms out! On a pole! I couldn't lift a hammer! I "
+             "couldn't even scratch my nose!"),
+    "pip": ("(laugh)I scared SO many crows! Like a pirate captain! Can I "
+            "do it again? Please?",
+            "(cross)A crow pulled my straw out! For its nest! I'm not a "
+            "NEST!"),
+    "bernard": ("(happy)Oh, I watched the clouds go over all day. Nobody "
+                "wanted a pint. Ever so peaceful.",
+                "(sad)I smelled someone's supper cooking over the fence and "
+                "I couldn't even go and see what it was."),
+    "amy": ("(happy)Bees visited me all afternoon. Little ones, on the "
+            "straw. Lovely company.",
+            "(cross)A crow sat on my shoulder and read my crossword. It got "
+            "nine across before I did."),
+    "rusty": ("(laugh)Darling, that hat! That raffish patch! I've never "
+              "looked so rustic! I'm doing a whole play about it.",
+              "(cross)Burlap, darling. Burlap. Against my face. All day. I "
+              "may never recover."),
+    "marisol": ("(laugh)I smelled the wheat all day! I'm making a "
+                "harvest loaf the size of a cart wheel!",
+                "(cross)I could smell my ovens from the field! Nobody took "
+                "the bread out! Nobody!"),
+    "silas": ("(happy)The light on that field, at dusk... I didn't blink "
+              "once. I couldn't. I'll paint it from memory.",
+              "(cross)Somebody painted a smile on my sack. A smile. Badly."),
+    "dmitri": ("(happy)A clear night, out in an open field, and no roof. I "
+               "saw a meteor shower. Seven of them.",
+               "(cross)Out all night, facing the wrong way. The whole sky "
+               "turning over my head, and I couldn't look up."),
+    "jonah": ("(happy)Standing in a field. Nobody needing me. I'm good at "
+              "that. Nice.",
+              "(cross)Duchess ate my hat. Then started on my arm."),
+    "clara": ("(laugh)Benji came out and read me the post all afternoon! "
+              "He did the voices!",
+              "(cross)The post didn't go out. A whole day. Do you know how "
+              "many letters that is?"),
+    "benji": ("(laugh)I was a knight scarecrow! I guarded the realm! No "
+              "crow got past me! Not one!",
+              "(cross)I couldn't do ANY sword fighting! My arms were "
+              "stuck out like a coat rack!"),
+    "gus": ("(laugh)Ha! Stood my watch like a good deckhand. Not a crow "
+            "came aboard.",
+            "(cross)Theo hung a fish on me. 'Bait for the crows,' he said. "
+            "I'll get him."),
+    "agnes": ("(happy)Very good posture, a scarecrow. Arms straight, chin "
+              "up. I approve entirely.",
+              "(cross)My pupils came to look at me on a nature walk. They "
+              "drew me. With straw."),
+    "bea": ("(laugh)I got to watch the crows up close all day! Clever "
+            "birds! One had a limp; I'll see to it!",
+            "(cross)A sparrow nested in my pocket. I couldn't even check "
+            "its eggs!"),
+    "nell": ("(happy)Stuffed and stitched, with a good straight pole. A "
+             "sound design, a scarecrow. Very few moving parts.",
+             "(cross)No moving parts at all. I couldn't fiddle with "
+             "anything. It was torture."),
+    "colm": ("(laugh)I heard every bit of farm gossip there is! Crows are "
+             "terrible gossips. I've a column in it!",
+             "(cross)Tomoko printed it. 'EDITOR STANDS IN FIELD.' With a "
+             "picture."),
+    "tomoko": ("(happy)I stood very still and kept the crows away. I was "
+               "good at it. I would do it again.",
+               "(cross)Colm put my picture in the paper. Stuffed. We are "
+               "not discussing it."),
+    "john": ("(laugh)Ha! Stood like a pillar! Pippa ran round me all "
+             "afternoon roaring, scaring off the crows!",
+             "(cross)Pippa hung a paper dragon on me. Then the crows took "
+             "it. She cried."),
+    "pippa": ("(happy)I scared the crows like a real dragon! Well, like a "
+              "scarecrow. But I pretended!",
+              "(sad)A crow stole my ribbon. I couldn't chase it. Not with "
+              "a pole in me."),
+    "jonathan": ("(laugh)I could see the whole farm from up there. I've "
+                 "mapped where the crows go. It's a pattern!",
+                 "(cross)I stood facing the wind all day and couldn't write "
+                 "down a single reading."),
+}
+DOLL_BACK = {   # turned back from a doll: glad of it, or sorry
+    "rowan": ("(blush)...It was quiet, being small. Nobody expected "
+              "anything. I'd sit on a shelf again.",
+              "(cross)Otto used me to wedge the forge door open. A DOOR "
+              "stop."),
+    "felix": ("(happy)Fascinating. A doll's joints are just like ours, only "
+              "simpler. I took mental notes.",
+              "(cross)I was tiny, {name}. Tiny. A fly landed on me and it "
+              "was the size of a sparrow."),
+    "theo": ("(laugh)Dude, I sat on the shelf and watched everything! It's "
+             "like fishing but with people!",
+             "(cross)Dude, Gus used me as a float. He was JOKING. He also "
+             "did it."),
+    "juniper": ("(blush)I sat on a shelf of books all week. Little me, "
+                "among the big books. It was heaven.",
+                "(sad)Someone put me in a dollhouse and made me have tea "
+                "with a teddy. Loudly. For hours."),
+    "wren": ("(laugh)I was so small my voice was like a whistle! I sang "
+             "the highest note of my life!",
+             "(cross)Somebody put me in a frilly pink dress. PINK. With "
+             "a bonnet."),
+    "ivy": ("(happy)Nicely jointed, a doll. Pegged at the shoulders. I "
+            "could make one just as good.",
+            "(cross)My leg came loose. My actual leg. And there wasn't a "
+            "carpenter about to fix it."),
+    "edmund": ("(happy)A miniature mayor! A little statue of myself, but "
+               "softer! Every home should have one!",
+               "(cross)A child gave me a tea party and called me 'Mister "
+               "Wobble'. The council will hear of this."),
+    "rose": ("(laugh)Oh, it reminded me of my old dolls, dear. I sat on the "
+             "windowsill and watched the world go by.",
+             "(sad)Somebody dropped me, dear. Only a little. But at my age."),
+    "mabel": ("(surprised)Do you know what dolls cost these days? I could "
+              "have sold me twice over.",
+              "(cross)A child licked me. Licked! I'll be sending you a "
+              "bill for cleaning."),
+    "otto": ("(laugh)HA! The mightiest doll in the valley! Nobody could "
+             "knock me over! I'm weighted!",
+             "(cross)Small! Soft! Button eyes! A smith should never have "
+             "button eyes!"),
+    "pip": ("(laugh)I was an explorer doll! With a tiny hat! Can I be one "
+            "again? I want to go in a toy boat!",
+            "(cross)Benji made me be the prisoner in his castle! I'm "
+            "supposed to be the captain!"),
+    "bernard": ("(happy)I sat on the mantelpiece and watched the fire all "
+                "evening. Ever so cosy.",
+                "(sad)Someone sat me by the pie and I could smell it all "
+                "night. And I'd no mouth to speak of."),
+    "amy": ("(happy)A little shelf, a little quiet, a little sunshine. "
+            "Seven across: POPPET.",
+            "(cross)Rusty sewed me a new dress. I didn't ask for a new "
+            "dress. It had sequins."),
+    "rusty": ("(laugh)Darling, the tailoring! Every tiny seam! I've never "
+              "been so well made! I'm doing a line of dolls!",
+              "(cross)A loose thread, darling. In my own hem. And I "
+              "couldn't reach it."),
+    "marisol": ("(laugh)I sat by the bread bin and smelled warm crusts all "
+                "day! I'm baking a little doll-shaped loaf!",
+                "(cross)Someone dunked me in the flour! I was a ghost doll "
+                "for a week!"),
+    "silas": ("(happy)I sat facing the window all week. The light came "
+              "round the room like a slow brush.",
+              "(cross)Somebody painted a moustache on me. With a "
+              "paintbrush. MY paintbrush."),
+    "dmitri": ("(happy)From a shelf, at night, the window frames the sky "
+               "perfectly. I watched Orion rise four times.",
+               "(cross)I was put to bed in a drawer. A drawer, {name}. No "
+               "sky at all."),
+    "jonah": ("(happy)Sat on a shelf. Nobody needing me. Nice. Very nice.",
+              "(cross)Duchess chewed my ear. My tiny ear."),
+    "clara": ("(laugh)Benji took me everywhere in his pocket and told "
+              "everyone I was his! He was so proud!",
+              "(cross)Benji posted me to his grandmother. First class. I "
+              "was in a SACK."),
+    "benji": ("(laugh)I was a knight doll! A tiny knight! I guarded the "
+              "toy box all night!",
+              "(cross)Pippa made me marry her teddy! I'm a KNIGHT!"),
+    "gus": ("(laugh)Ha! Sat on the boathouse shelf and watched the lake. "
+            "Snug as a ship in a bottle.",
+            "(cross)Theo stood me on the bow of his boat as a figurehead. "
+            "In the spray. For a week."),
+    "agnes": ("(happy)A neat little doll with a straight back. Very "
+              "proper. I'd make a fine example to my pupils.",
+              "(cross)My pupils played schoolroom with me. I was the "
+              "naughty pupil. I have never been the naughty pupil."),
+    "bea": ("(laugh)A cat carried me about by the scruff all day! Very "
+            "gently! I could feel it purring!",
+            "(cross)Somebody's dog buried me. In the garden. I could "
+            "hear the worms."),
+    "nell": ("(happy)A clockwork doll would have been better. But a "
+             "plain one's a lovely piece of work too.",
+             "(cross)Somebody wound my arm round and round like a key. "
+             "Nothing happened. I could have told them."),
+    "colm": ("(laugh)People tell dolls everything! I've a week of "
+             "Gazettes in my head!",
+             "(cross)Tomoko printed a picture of me on the front page. In "
+             "a bonnet."),
+    "tomoko": ("(happy)I sat beside my own pots on the shelf. I was very "
+               "small and very still. I liked it.",
+               "(cross)Somebody used me as a doorstop. I am not discussing "
+               "it."),
+    "john": ("(laugh)Ha! Pippa had me to tea every day! Best tea I've "
+             "ever had, and I didn't drink a drop!",
+             "(cross)Pippa gave me paper wings and threw me off the "
+             "stairs. To see if I'd fly. I didn't."),
+    "pippa": ("(happy)I was a dragon doll! Well, a doll. But I pretended "
+              "the wings! It was the best day!",
+              "(sad)Nobody played with me. I sat on a shelf all day and "
+              "it was SO boring."),
+    "jonathan": ("(laugh)I could see the whole room from the shelf. I've "
+                 "mapped it, very small.",
+                 "(cross)Someone propped me upside down against a map. I "
+                 "had to read it like that all afternoon."),
+}
+FIG_SPELL = {"scarecrow": "scarecrowify", "scare-cat": "scarecrowify",
+             "corn dolly": "scarecrowify", "doll": "dollify"}
+FIG_USE = {   # a scarecrow's or doll's good turn: the menu, and what it is
+    "scarecrow": ("Pull out some straw",
+                  "You pull a handful of straw out of {who}, for the "
+                  "rabbits. (+1 hay)"),
+    "scare-cat": ("Pull out some straw",
+                  "You pull a handful of straw out of {who}, who purrs, "
+                  "somewhere deep in the stuffing. (+1 hay)"),
+    "corn dolly": ("Make a wish on it",
+                   "You hold {who} in both hands and make a wish. The straw "
+                   "goes warm. (+1 magic)"),
+    "doll": ("Hold it to your ear", None),
+}
+FIG_SOUNDS = {   # walking into one: glad, or cross
+    "scarecrow": (["The scarecrow that is {who} rustles contentedly.",
+                   "{who} the scarecrow flaps a sleeve at you, cheerfully.",
+                   "The scarecrow that is {who} grins its stitched grin."],
+                  ["The scarecrow that is {who} rustles at you, crossly.",
+                   "{who} the scarecrow glares from under the hat.",
+                   "The scarecrow that is {who} sheds straw at you, "
+                   "pointedly."]),
+    "scare-cat": (["The scare-cat that is {who} purrs in its stuffing.",
+                   "{who} the scare-cat flicks its straw tail, pleased.",
+                   "The scare-cat that is {who} blinks its green eyes "
+                   "slowly at you."],
+                  ["The scare-cat that is {who} hisses through its "
+                   "stitches.",
+                   "{who} the scare-cat lashes its straw tail.",
+                   "The scare-cat that is {who} flattens its ears at you."]),
+    "corn dolly": (["The corn dolly that is {who} rustles happily.",
+                    "{who} the corn dolly gives a pleased little crackle."],
+                   ["The corn dolly that is {who} crackles crossly.",
+                    "{who} the corn dolly turns its ribbon away from you."]),
+    "doll": (["The doll that is {who} smiles up at you with painted lips.",
+              "{who} the doll gives a tiny, happy squeak.",
+              "The doll that is {who} holds out its little arms."],
+             ["The doll that is {who} glares with its button eyes.",
+              "{who} the doll gives a tiny, furious squeak.",
+              "The doll that is {who} has fallen over. On purpose."]),
+}
+DOLL_WHISPERS = [   # {who} loves {it}
+    "Psst. {who} loves {it}. You didn't hear it from me.",
+    "{who}'s favourite thing in the world? {it}. Shh!",
+    "I heard {who} say they'd do anything for {it}. Anything!",
+    "If you want {who} to like you, try {it}. Don't tell."]
+DOLL_NOTHING = [
+    "\"...I think you know everybody's secrets already,\" it whispers.",
+    "It whispers something about the weather, and a moth it saw."]
+GILT_HAPPY = ["The golden tree that is {who} chimes happily.",
+              "{who}'s golden leaves tinkle, pleased to see you."]
+GILT_CROSS = ["The golden tree that is {who} clangs at you, crossly.",
+              "{who}'s golden branches grate, heavy and cross."]
+GOSSIP["scarecrow"] = [
+    "(surprised)Is that scarecrow on the farm really {who}? I waved at it "
+    "before I knew!",
+    "(sad)The crows won't go near {who} now. Do you think they're "
+    "lonely out there?",
+    "Do you suppose {who} still thinks like a person, all stuffed with "
+    "straw? Or just about crows?"]
+GOSSIP_HINTS["scarecrow"] = (
+    ["I'm sure I saw them wave a sleeve at me, ever so cheerful.",
+     "They were humming to themselves in the wind, I swear."],
+    ["They shed straw at me. On purpose, I'm sure of it.",
+     "I heard them muttering at the crows something awful."])
+GOSSIP["doll"] = [
+    "(surprised)Is that little doll really {who}? I almost picked it up "
+    "to play with!",
+    "(sad){who}'s ever so small now. Do you think they're happy, a doll?",
+    "Do you suppose {who} still thinks like a person, with button eyes? "
+    "Or just about tea parties?"]
+GOSSIP_HINTS["doll"] = (
+    ["I could swear it smiled when I dusted it.",
+     "I heard it giggling, very quietly, on the shelf."],
+    ["It glared at me. A doll! Glared!",
+     "I'm sure it fell over on purpose when I walked past."])
 GOSSIP["furniture"] = [
     "(surprised)Is that {what} really {who}? I leaned on it before I "
     "knew! Do you think they mind?",
@@ -29666,6 +30810,21 @@ ART["bowl_full"] = ({"b": "#c04848", "B": "#8a2a30", "w": "#e8e0d8",
     ".....bbbbbb.....",
     "................"))
 
+ART["crow"] = ({"k": "#1e1e26", "K": "#3a3a4e", "e": "#e8e0a0",
+                "o": "#5a5a5a", "y": "#4a4a4a"}, (   # at your crops
+    "................", "................", "................",
+    "................", "................", "................",
+    "................",
+    "....kkk.........",
+    "...kekkk........",
+    "..ookkkkk.......",
+    "....kkkkkk......",
+    "....kkKKkkkk....",
+    ".....kKKKkkkkk..",
+    "......kkkkk..kk.",
+    ".......y.y......",
+    "................"))
+
 # Inside an outhouse: what you've put up, and what you'd rather not have
 ART["flies"] = ({"f": "#1a1a1a", "w": "#c8d8e8"}, (
     "................", "...w............", "..wfw.......w...",
@@ -29859,7 +31018,8 @@ def selftest():
         if vid not in SWAP_LINES or vid not in UNSTATUE or \
                 vid not in CHICKEN_BACK or vid not in TREE_BACK or \
                 vid not in TREE_TALK or vid not in TREE_CHOPPED or vid not in CAT_BACK or \
-                vid not in DOG_BACK or vid not in RABBIT_BACK or (
+                vid not in DOG_BACK or vid not in RABBIT_BACK or \
+                vid not in SCARE_BACK or vid not in DOLL_BACK or (
                     (vid not in MAID_LINES or vid not in LOO_BACK or
                      vid not in COW_BACK or vid not in SHEEP_BACK or
                      vid not in HORSE_BACK or
@@ -29877,8 +31037,13 @@ def selftest():
             if len(px) != PW or any(len(r) != PW for r in px):
                 problems.append("portrait %s/%s" % (vid, expr))
     for furn in FURNITURE:
-        for k in MONSTERS:
-            furniture_art(furn, {"hair": "#808080", "shirt": "#808080"})
+        furniture_art(furn, {"hair": "#808080", "shirt": "#808080"})
+    for fig in FIGURES:
+        for body in "MF":
+            figure_art(fig, {"body": body})
+        if fig not in FIG_SPELL or fig not in FIG_USE or \
+                fig not in FIG_SOUNDS:
+            problems.append("%s lacks its spell, use or sounds" % fig)
     grid, labels = make_valley(1)
     if len(grid) != VH or any(len(r) != VW for r in grid):
         problems.append("valley size")

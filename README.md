@@ -214,6 +214,17 @@ Grandmother's apple trees fruit in the fall. Wild things to forage turn up in
 the woods, the meadows and on the beach every morning. Otto's **sprinklers**
 water the four squares around them each morning.
 
+**Crows.** A week after you arrive, the crows find your farm. On a dry
+morning, when there are four or more crops out in the fields that no
+scarecrow guards, they may come down at first light and eat one or two
+(more, the bigger the field), leaving the beds bare; they've no taste for
+hay, and they never get into the greenhouse. They sit about on the empty
+beds till eleven, or till you come near, when they flap off over the
+fence. A **scarecrow** keeps them off every crop within seven squares of
+it, and a **scare-cat** within eleven. There's no buying a scarecrow: you
+make one with the wand (see Scarecrowify), of a villager or of a monster
+in the old mine that you carry home.
+
 ### The cabin wing
 
 Once the **cabin extension** is up, Ivy will build a **cabin wing** for
@@ -532,6 +543,8 @@ for what it gives:
 | Bunnify | a rabbit | a quiet sit with her in your lap: 10 energy |
 | Chairify | a chair, armchair, rocking chair, table, lamp, bookcase or grandfather clock | what that piece of furniture does (see Chairify, below); or pick it up (8 energy) and set it on your farm or in your cabin, where it keeps on doing it |
 | Looify | a working outhouse | go in and use it like any other (the almanac, the Gazette riddle and the carvings are all there); empty its pit with a hoe for fertilizer |
+| Scarecrowify | a scarecrow | a handful of straw (1 hay); or pick it up (6 energy) and stand it on your farm, where it keeps the crows off the crops round it |
+| Dollify | a little doll | it whispers what somebody in the village loves; or pick it up (2 energy) and set it on your farm or in your cabin, where it still whispers |
 
 With Mabel's **leash** you can **lead a hen, cow, sheep, cat, dog, horse or rabbit home**:
 she follows a step behind you, up the ladders, out of the mine and across
@@ -919,6 +932,50 @@ gift.
   a jar of flowers on the bench, a holly wreath on the door, or cloth
   curtains for the moon window. Each shows inside and out, and counts as a
   gift: a liked one if they enjoy being an outhouse.
+- **Scarecrowify** turns whoever it hits (children too) into a scarecrow:
+  a sack face with their eyes stitched on, their shirt stuffed with straw,
+  their trousers for a patch, and a straw hat with a band the colour of
+  their shirt, all up on a pole. It stays put until you **pick it up** (6
+  energy) and **stand it up** again on open ground on your farm (a
+  scarecrow belongs in the fields). There it keeps the **crows** off every
+  crop within seven squares (see Crows). Walk into one once a day to pull
+  out a handful of **straw** (1 hay) for the rabbits. As ever, some like it
+  (a cheerful flap of a sleeve, and friendship each time) and some don't
+  (straw shed at you, pointedly), and every villager has something to say
+  when you scarecrowify them again to bring them back.
+- **Dollify** turns whoever it hits (children too) into a little doll,
+  with button eyes, porcelain cheeks, their hair and their clothes in
+  miniature. It stays put until you **pick it up** (2 energy) and set it
+  down on your farm or the floor of your cabin. Once a day, hold it to
+  your ear and it **whispers** a secret: what somebody in the village
+  (somebody you've met, if there's anything left to learn about them)
+  loves best, which you'll remember, and which shows in the gift menu.
+  Those who like being a doll squeak happily and like you more each time;
+  the rest glare with their button eyes. Dollify them again to bring them
+  back, and hear about it.
+
+  Other spells rustle over scarecrows and dolls without effect, except
+  **genderswap**, which shifts the stuffing about, and the spells below.
+  Scarecrowify and dollify won't take on a statue, hen, animal, maid,
+  tree, outhouse or piece of furniture.
+
+**Spells on spells.** A few spells, cast on somebody another spell has
+already changed, make something new of them:
+
+| Cast | On | It becomes | Once a day |
+| --- | --- | --- | --- |
+| Petrify | a tree | a **golden tree**, every leaf a thin chiming sheet of gold (no fruit, no wood, and the axe just rings off it; you can still dig it up and replant it) | shake down gold leaf: 60 to 120g |
+| Horseify | any piece of furniture | a **rocking horse** | have a ride: 20 energy |
+| Catify | a scarecrow | a **scare-cat**, with ears, whiskers, a tail and green eyes | straw, as before, and crows hate cats: it keeps them off for eleven squares round, not seven |
+| Dollify | a scarecrow | a **corn dolly**, plaited straw with a ribbon the colour of their shirt | make a wish on it: a point of magic |
+
+A corn dolly won't frighten a crow, but each one on your farm or in your
+cabin (up to three) makes every crop you pick, or your maids pick, likelier
+to come up two at once. Cast the same spell again to undo just that (the
+golden tree goes green again, the rocking horse turns back into the piece
+it was, and so on); the spell that made the first change turns them back
+into themselves, all at once. Whoever it is likes or minds the new shape
+just as they did the old one.
 
 ## The village
 
